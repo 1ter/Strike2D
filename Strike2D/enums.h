@@ -11,10 +11,18 @@ enum class InputDirection : uint8_t
 	Right = VK_RIGHT
 };
 
+enum class InputAction : uint8_t
+{
+	None = 0,
+	Attack = 'X',   // 공격 키
+	Guard = 'Z'     // 가드 키
+};
+
 enum class RenderLayer : uint8_t
 {
 	Background = 0,
 	Player,
+	Enemy,
 	Bomb,
 	UI,
 	Test,
@@ -25,6 +33,9 @@ enum class ResourceID : uint8_t
 {
 	None = 0,
 	Player,
+	Enemy,
+	Sword, 
+	Shield,
 	Bomb,
 	Background,
 	Number0,
@@ -52,11 +63,13 @@ enum class PhysicsLayer
 {
 	None = 0,
 	Player,
+	Enemy,
 	Bomb
 };
 
 enum class GameState
 {
 	Playing,
-	GameOver
+	GameOver,
+	Clear
 };

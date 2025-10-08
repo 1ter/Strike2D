@@ -43,31 +43,58 @@ public:
 		return GetComponent<T>() != nullptr;
 	}
 
+	// 피격 깜박임
+	void StartBlink();              
+	inline bool GetBlinking() const { return IsBlinking; }
+
+	inline Gdiplus::Bitmap* GetImage() const { return Image; }
+	inline void SetImage(Gdiplus::Bitmap* InImage) { Image = InImage; }
 
 	// Getter
+	inline int GetHP() const { return HP; }
+	inline int GetMaxHP() const { return MaxHP; }  
+	inline bool IsAlive() const { return HP > 0; }  
+	inline float GetAngle() const { return Angle; }
 	inline const PointF& GetPosition() const { return Position; }
 	inline int GetSize() const { return Size; }
 	inline const PointF& GetPivot() const { return Pivot; }
 	inline const RenderLayer GetRenderLayer() const { return TargetRenderLayer; }
 
 	// Setter
+	inline void SetHP(int InHP) {
+		HP = std::clamp(InHP, 0, MaxHP);
+		Alive = (HP > 0);
+	}	
+	inline void SetMaxHP(int InMaxHP) { MaxHP = InMaxHP; }
+	inline void SetAlive(bool InAlive) { Alive = InAlive; }
+	inline void SetAngle(float InAngle) { Angle = InAngle; } 
 	inline void SetPosition(float InX, float InY) { Position.X = InX; Position.Y = InY; }
 	inline void SetSize(int InSize) { Size = InSize; }
 	inline void SetPivot(float InX, float InY) { Pivot.X = InX; Pivot.Y = InY; }
 	inline void SetRenderLayer(RenderLayer InLayer) { TargetRenderLayer = InLayer; }
 
 protected:
+	// HP
+	int HP = 0;
+	int MaxHP = 0;     
+	bool Alive = true;
+
+	// 회전 각도
+	float Angle = 0.0f;
+
 	// 위치
 	PointF Position = { 0.0f, 0.0f };
-
-	// 각도
-	float Angle = 0.0f;
 
 	// 크기
 	int Size = 64;
 
 	// 중심점
 	PointF Pivot = { 0.5f, 0.5f }; // Pivot 기본 값은 한가운데
+
+	// 피격 깜박임 판정
+	bool IsBlinking = false;           // 현재 깜박이는 중인지
+	float BlinkTimer = 0.0f;           // 남은 시간
+	const float BlinkDuration = 0.2f;  // 한 번 깜박임 지속시간
 
 	// 이미지가 들어있을 비트맵
 	Gdiplus::Bitmap* Image = nullptr;   // 플레이어가 그려질 종이		

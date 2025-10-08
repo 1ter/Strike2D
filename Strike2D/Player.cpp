@@ -1,73 +1,333 @@
-#include "Player.h"
+﻿#include "Player.h"
+#include "Enemy.h"
 #include "Common.h"
 #include "GameManager.h"
+#include "ResourceManager.h"
+#include "Sword.h"
+#include "Shield.h"
 
 void Player::OnInitialize()
 {
+    // 시작 위치
     Position.X = 300.0f;
     Position.Y = 700.0f;
-    KeyWasPressedMap[InputDirection::Up] = false;
-    KeyWasPressedMap[InputDirection::Down] = false;
-    KeyWasPressedMap[InputDirection::Left] = false;
-    KeyWasPressedMap[InputDirection::Right] = false;
 
-    PhysicsComponent* physicsComponent = new PhysicsComponent(this, CollisionType::Circle, PhysicsLayer::Player);
-    physicsComponent->SetRadius(static_cast<float>(Size * 0.5f)); // ������ ����
-    AddComponent(physicsComponent); // ���� ������Ʈ �߰�
+    // 입력 초기화
+    KeyDownMap[InputDirection::Up] = false;
+    KeyDownMap[InputDirection::Down] = false;
+    KeyDownMap[InputDirection::Left] = false;
+    KeyDownMap[InputDirection::Right] = false;
+
+    // HP / ST
+    SetMaxHP(5);
+    SetHP(GetMaxHP());
+    Stamina = MaxStamina;
+
+    // 좌우 방향
+    FlipX = +1;
+
+    // 본체 물리(원형)
+    PhysicsComponent* PhysicsComp = new PhysicsComponent(this, CollisionType::Circle, PhysicsLayer::Player);
+    PhysicsComp->SetRadius(static_cast<float>(Size) * 0.5f);
+    AddComponent(PhysicsComp);
+
+    // 장비 생성 및 초기화
+    ShieldActor = new Shield(ResourceID::Shield);
+    ShieldActor->SetSize(Size);
+    ShieldActor->SetRenderLayer(RenderLayer::Player);
+    ShieldActor->OnInitialize();
+
+    SwordActor = new Sword(ResourceID::Sword);
+    SwordActor->SetSize(Size);
+    SwordActor->SetRenderLayer(RenderLayer::Player);
+    SwordActor->OnInitialize();
+}
+
+void Player::OnDestroy()
+{
+    // 장비 정리
+    if (SwordActor)
+    {
+        SwordActor->OnDestroy();
+        delete SwordActor;
+        SwordActor = nullptr;
+    }
+    if (ShieldActor)
+    {
+        ShieldActor->OnDestroy();
+        delete ShieldActor;
+        ShieldActor = nullptr;
+    }
+ 
+    Actor::OnDestroy();
 }
 
 void Player::OnTick(float InDeltaTime)
 {
-    float MoveDistance = InDeltaTime * Speed;
-    if (KeyWasPressedMap[InputDirection::Left])
-    {
-        Position.X -= MoveDistance;
-    }
-    if (KeyWasPressedMap[InputDirection::Right])
-    {
-        Position.X += MoveDistance;
-    }
+    Actor::OnTick(InDeltaTime);
+    UpdateMovement(InDeltaTime);
+    UpdateFacing();
+    UpdateStamina(InDeltaTime);
 
-    if (Position.X < (0 - Size * 0.5f))
+    // 장비 동기화
+    if (ShieldActor)
     {
-        Position.X = GameManager::ScreenWidth + Size * 0.5f; // ��ȯ �̵�
+        ShieldActor->SetPosition(Position.X, Position.Y);
+        ShieldActor->OnTick(InDeltaTime);
     }
-    else if ((GameManager::ScreenWidth + Size * 0.5f) < Position.X)
+    if (SwordActor)
     {
-        Position.X = static_cast<float>(0 - Size * 0.5f);
+        SwordActor->SetPosition(Position.X, Position.Y); // 몸 위치 전달
+        SwordActor->SetFacing(FlipX);                    // 좌/우 전달
+        SwordActor->OnTick(InDeltaTime);
     }
 }
 
 void Player::OnRender(Gdiplus::Graphics* InGraphics)
 {
-    Actor::OnRender(InGraphics);    // �θ��� OnRender ����
+    if (!InGraphics) 
+        return;
 
-    // �θ��� OnRender ������ �� �߰��� ���� ����
-    if (!Image)
+    // 전역 좌우 반전 적용
+    Gdiplus::Matrix OuterOld;
+    InGraphics->GetTransform(&OuterOld);
+
+    if (FlipX == -1)
     {
-        Gdiplus::SolidBrush RedBrush(Gdiplus::Color(255, 255, 0, 0));
-        InGraphics->FillEllipse(
-            &RedBrush,
-            static_cast<int>(Position.X - Size * Pivot.X),    // �׷��� ��ġ
-            static_cast<int>(Position.Y - Size * Pivot.Y),
-            Size, Size);
+        InGraphics->TranslateTransform(Position.X, Position.Y);
+        InGraphics->ScaleTransform(-1.0f, 1.0f);
+        InGraphics->TranslateTransform(-Position.X, -Position.Y);
     }
+
+    // 본체(캐릭터) 렌더
+    Actor::OnRender(InGraphics);
+
+    // 방패 → 검 순서(바디 위)
+    if (ShieldActor) 
+    {
+        ShieldActor->OnRender(InGraphics);
+    }
+    if (SwordActor)  
+    { 
+        SwordActor->OnRender(InGraphics);
+    }
+
+    // UI
+    RenderUI(InGraphics);
+
+    // 변환 복원
+    InGraphics->SetTransform(&OuterOld);
 }
 
 void Player::OnOverlap(Actor* InOther)
 {
-    OutputDebugString(L"Player::OnOverlap called\n");
-    if (InOther && InOther != this)
+    if (!InOther || InOther == this) 
+    { 
+        return;
+    }
+
+    PhysicsComponent* OtherPhysics = InOther->GetComponent<PhysicsComponent>();
+    PhysicsLayer OtherLayer = PhysicsLayer::None;
+
+    if (OtherPhysics)
     {
-        // ���� ���� ó��
+        OtherLayer = OtherPhysics->GetLayer();
+    }
+
+    // 폭탄과 충돌
+    if (OtherLayer == PhysicsLayer::Bomb)
+    {
+        // 방패 가드 중이면 방어 성공 처리
+        if (ShieldActor && ShieldActor->IsGuarding())
+        {
+            ShieldActor->TriggerBlockEffect(); // 반짝 효과
+            InOther->DestroyActor();           // 탄 소멸
+        }
+        else
+        {
+            TakeDamage(1);
+            InOther->DestroyActor();
+        }
+        return;
+    }
+
+    // 적 본체와 충돌 → 게임 오버
+    if (OtherLayer == PhysicsLayer::Enemy)
+    {
         GameManager::Get().SetGameState(GameState::GameOver);
+        return;
     }
 }
 
 void Player::HandleKeyState(WPARAM InKey, bool InIsPressed)
 {
-    if (InKey == VK_LEFT || InKey == VK_RIGHT)
+    // 방향키
+    if (InKey == VK_LEFT || InKey == VK_RIGHT || InKey == VK_UP || InKey == VK_DOWN)
     {
-        KeyWasPressedMap[static_cast<InputDirection>(InKey)] = InIsPressed;
+        KeyDownMap[static_cast<InputDirection>(InKey)] = InIsPressed;
+        return;
     }
+
+    // 공격(X)
+    if (InKey == 'X')
+    {
+        if (InIsPressed && SwordActor)
+        {
+            SwordActor->StartSwing();
+        }
+        return;
+    }
+
+    // 가드(Z) — 0.2초 일회성, ST 소모
+    if (InKey == 'Z')
+    {
+        if (InIsPressed && ShieldActor && Stamina >= GuardCost)
+        {
+            ShieldActor->StartGuard();
+            Stamina -= static_cast<float>(GuardCost);
+            if (Stamina < 0.0f) 
+            { 
+                Stamina = 0.0f;
+            }
+        }
+        return;
+    }
+}
+
+void Player::UpdateMovement(float InDeltaTime)
+{
+    float DeltaX = 0.0f, DeltaY = 0.0f;
+
+    if (KeyDownMap[InputDirection::Left])  
+    { 
+        DeltaX -= 1.0f;
+    }
+    if (KeyDownMap[InputDirection::Right]) 
+    { 
+        DeltaX += 1.0f;
+    }
+    if (KeyDownMap[InputDirection::Up])    
+    { 
+        DeltaY -= 1.0f;
+    }
+    if (KeyDownMap[InputDirection::Down])  
+    { 
+        DeltaY += 1.0f;
+    }
+    if (DeltaX != 0.0f || DeltaY != 0.0f)
+    {
+        const float Length = std::sqrt(DeltaX * DeltaX + DeltaY * DeltaY);
+        if (Length > 0.0f) 
+        { 
+            DeltaX /= Length;
+            DeltaY /= Length; 
+        }
+    }
+
+    Position.X += DeltaX * Speed * InDeltaTime;
+    Position.Y += DeltaY * Speed * InDeltaTime;
+
+    // 화면 경계 클램프
+    const float Left = Size * Pivot.X;
+    const float Right = GameManager::ScreenWidth - Size * (1.0f - Pivot.X);
+    const float Top = Size * Pivot.Y;
+    const float Bottom = GameManager::ScreenHeight - Size * (1.0f - Pivot.Y);
+
+    if (Position.X < Left)
+    {
+        Position.X = Left;
+    }
+    if (Position.X > Right)  
+    {
+        Position.X = Right;
+    }
+    if (Position.Y < Top)  
+    {
+        Position.Y = Top;
+    }
+    if (Position.Y > Bottom) 
+    { 
+        Position.Y = Bottom;
+    }
+}
+
+void Player::UpdateFacing()
+{
+    if (KeyDownMap[InputDirection::Left]) 
+    {
+        FlipX = -1;
+    }
+    if (KeyDownMap[InputDirection::Right])
+    {
+        FlipX = +1;
+    }
+}
+
+void Player::UpdateStamina(float InDeltaTime)
+{
+    // 방패가 가드 중이 아닐 때만 자연 회복
+    const bool GuardingNow = (ShieldActor && ShieldActor->IsGuarding());
+    if (!GuardingNow && Stamina < MaxStamina)
+    {
+        Stamina += StaminaRegenPerSecond * InDeltaTime;
+
+        if (Stamina > MaxStamina) 
+        { 
+            Stamina = MaxStamina;
+        }
+    }
+}
+
+void Player::TakeDamage(int InDamage)
+{
+    SetHP(GetHP() - InDamage);
+    StartBlink();
+
+    if (!IsAlive())
+    {
+        GameManager::Get().SetGameState(GameState::GameOver);
+    }
+}
+
+void Player::RenderUI(Gdiplus::Graphics* InGraphics)
+{
+    if (!InGraphics)
+    {
+        return;
+    }
+
+    // HP 바
+    Gdiplus::SolidBrush HpBackBrush(Gdiplus::Color(128, 50, 0, 0));
+    Gdiplus::SolidBrush HpFrontBrush(Gdiplus::Color(255, 255, 0, 0));
+
+    const int MaxHpForBar = GetMaxHP();
+    const float HpRatio = (MaxHpForBar > 0) ? static_cast<float>(std::clamp(GetHP(), 0, MaxHpForBar)) / MaxHpForBar : 0.0f;
+    const int HpFill = static_cast<int>(BarWidth * HpRatio);
+
+    InGraphics->FillRectangle(&HpBackBrush,
+        static_cast<int>(Position.X - BarWidth / 2),
+        static_cast<int>(Position.Y + HpOffsetY),
+        BarWidth, BarHeight);
+
+    InGraphics->FillRectangle(&HpFrontBrush,
+        static_cast<int>(Position.X - BarWidth / 2),
+        static_cast<int>(Position.Y + HpOffsetY),
+        HpFill, BarHeight);
+
+    // ST 바
+    Gdiplus::SolidBrush StBackBrush(Gdiplus::Color(128, 0, 0, 50));
+    Gdiplus::SolidBrush StFrontBrush(Gdiplus::Color(255, 0, 0, 255));
+
+    const float StaminaRatio = (MaxStamina > 0.0f) ? (Stamina / MaxStamina) : 0.0f;
+    const int StaminaFill = static_cast<int>(BarWidth * StaminaRatio);
+
+    InGraphics->FillRectangle(&StBackBrush,
+        static_cast<int>(Position.X - BarWidth / 2),
+        static_cast<int>(Position.Y + StOffsetY),
+        BarWidth, BarHeight);
+
+    InGraphics->FillRectangle(&StFrontBrush,
+        static_cast<int>(Position.X - BarWidth / 2),
+        static_cast<int>(Position.Y + StOffsetY),
+        StaminaFill, BarHeight);
 }

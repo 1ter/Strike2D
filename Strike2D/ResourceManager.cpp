@@ -4,7 +4,10 @@
 void ResourceManager::Initialize()
 {
     Resources[ResourceID::None] = nullptr;
-    LoadResourceFromFile(ResourceID::Player, L"./Images/Airplane.png");
+    LoadResourceFromFile(ResourceID::Player, L"./Images/Character.png");
+    LoadResourceFromFile(ResourceID::Enemy, L"./Images/Enemy.png");
+    LoadResourceFromFile(ResourceID::Sword, L"./Images/Sword.png");
+    LoadResourceFromFile(ResourceID::Shield, L"./Images/Shield.png");
     LoadResourceFromFile(ResourceID::Bomb, L"./Images/Bomb.png");
     LoadResourceFromFile(ResourceID::Background, L"./Images/Background.png");
     LoadResourceFromFile(ResourceID::Number0, L"./Images/Number0.png");
@@ -18,7 +21,6 @@ void ResourceManager::Initialize()
     LoadResourceFromFile(ResourceID::Number8, L"./Images/Number8.png");
     LoadResourceFromFile(ResourceID::Number9, L"./Images/Number9.png");
     LoadResourceFromFile(ResourceID::Dot, L"./Images/Dot.png");
-    LoadResourceFromFile(ResourceID::Test, L"./Images/Test.png");
 }
 
 void ResourceManager::Destroy()

@@ -8,7 +8,6 @@
 #include "Actor.h"
 #include "Player.h"
 #include "Singleton.h"
-#include "TestGridActor.h"
 #include "BombSpawner.h"
 #include "TimerUI.h"
 
@@ -29,14 +28,15 @@ public:
 	void RegistActor(RenderLayer InLayer, Actor* InActor);
 	inline void RequestDestroy(Actor* DestroyTarget) { PendingDestroyActors.push_back(DestroyTarget); };
 
-	static constexpr unsigned int ScreenWidth = 600;
-	static constexpr unsigned int ScreenHeight = 800;
+	static constexpr unsigned int ScreenWidth = 1000;
+	static constexpr unsigned int ScreenHeight = 1000;
 	static constexpr unsigned int ActorDefaultSize = 64;
 
 	// Getter
 	inline const HWND GetMainWindowHandle() const { return hMainWindow; }
 	inline const Point& GetAppPosition() const { return AppPosition; }
 	inline Gdiplus::Bitmap* GetBackBuffer() const { return BackBuffer; }
+	inline GameState GetGameState() const { return State; }              
 
 	// Setter
 	inline void SetMainWindowHandle(HWND InWindowHandle) {
@@ -46,29 +46,38 @@ public:
 		}
 	}
 	inline void SetGameState(GameState InState) { State = InState; }
+
+	// 게임 상태 제어
+	void ResetGame();                      // 전체 리셋
+	inline bool IsPlaying() const { return State == GameState::Playing; }
+
+
 protected:
 private:
 	GameManager() = default;
 	virtual ~GameManager() = default;
 
-	void UnregisteActor(Actor* InActor);
-	void ProcessCollisions();					// 충돌 처리 함수
-	void ProcessPendingDestroyActors();			// 삭제 예정인 액터들을 실제로 정리하는 함수
+	void UnregisterActor(Actor* InActor);
+	void ProcessCollisions();				     // 충돌 처리 함수
+	void ProcessPendingDestroyActors();			 // 삭제 예정인 액터들을 실제로 정리하는 함수
+
+	void DestroyAllActors();                     // 모든 액터 제거(백버퍼/매니저는 유지)    
+	void SpawnInitialActors();                   // 초기 월드 스폰(플레이어/적/스포너 등)  
+	void RenderStateMessage();                   // 상태 메시지(GAME OVER/CLEAR) 렌더 
 
 	std::map<RenderLayer, std::set<Actor*>> Actors;
-	std::vector<Actor*> PendingDestroyActors;	// 삭제 예정인 액터들의 목록
+	std::vector<Actor*> PendingDestroyActors;    // 삭제 예정인 액터들의 목록
 	std::map<PhysicsLayer, std::vector<PhysicsComponent*>> PhysicsComponents; // 물리 컴포넌트 리스트
 
 	HWND hMainWindow = nullptr;
 	Point AppPosition = Point(500, 100);
-	Gdiplus::Bitmap* BackBuffer = nullptr;    // 백버퍼용 종이
+	Gdiplus::Bitmap* BackBuffer = nullptr;       // 백버퍼용 종이
 	Gdiplus::Graphics* BackBufferGraphics = nullptr;  // 백버퍼용 종이에 그리기 위한 도구
 
 	Player* MainPlayer = nullptr;
 	BombSpawner* Spawner = nullptr;
 	TimerUI* Timer = nullptr;
-
-	TestGridActor* TestGrid = nullptr;
+	Actor* MainEnemy = nullptr;                 // 적 레퍼런스
 
 	GameState State = GameState::Playing;
 };

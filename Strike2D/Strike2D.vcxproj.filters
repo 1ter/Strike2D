@@ -84,6 +84,15 @@
     <ClInclude Include="Singleton.h">
       <Filter>Singletons</Filter>
     </ClInclude>
+    <ClInclude Include="Enemy.h">
+      <Filter>ActorType</Filter>
+    </ClInclude>
+    <ClInclude Include="Shield.h">
+      <Filter>ActorType</Filter>
+    </ClInclude>
+    <ClInclude Include="Sword.h">
+      <Filter>ActorType</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Strike2D.cpp">
@@ -117,6 +126,15 @@
       <Filter>ActorType</Filter>
     </ClCompile>
     <ClCompile Include="Player.cpp">
+      <Filter>ActorType</Filter>
+    </ClCompile>
+    <ClCompile Include="Enemy.cpp">
+      <Filter>ActorType</Filter>
+    </ClCompile>
+    <ClCompile Include="Sword.cpp">
+      <Filter>ActorType</Filter>
+    </ClCompile>
+    <ClCompile Include="Shield.cpp">
       <Filter>ActorType</Filter>
     </ClCompile>
   </ItemGroup>

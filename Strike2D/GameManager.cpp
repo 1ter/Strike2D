@@ -1,9 +1,12 @@
+ï»¿#include "Common.h"
 #include "GameManager.h"
 #include "Background.h"
 #include "Player.h"
+#include "Enemy.h"
+#include "Sword.h"
 #include "ResourceManager.h"
 #include "Factory.h"
-#include "PhysicsComponent.h"
+#include "BombSpawner.h"
 
 void GameManager::Initialize()
 {
@@ -12,20 +15,25 @@ void GameManager::Initialize()
     BackBufferGraphics = Gdiplus::Graphics::FromImage(BackBuffer);
     if (!BackBufferGraphics)
     {
-        // È¤½Ã ¾È¸¸µé¾îÁ³À» ¶§¸¦ ´ëºñÇÑ ¿¡·¯ Ãâ·Â
-        MessageBox(hMainWindow, L"¹é ¹öÆÛ ±×·¡ÇÈ½º »ı¼º ½ÇÆĞ", L"¿À·ù", MB_OK | MB_ICONERROR);
+        // í˜¹ì‹œ ì•ˆë§Œë“¤ì–´ì¡Œì„ ë•Œë¥¼ ëŒ€ë¹„í•œ ì—ëŸ¬ ì¶œë ¥
+        MessageBox(hMainWindow, L"ë°± ë²„í¼ ê·¸ë˜í”½ìŠ¤ ìƒì„± ì‹¤íŒ¨", L"ì˜¤ë¥˜", MB_OK | MB_ICONERROR);
     }
 
-    MainPlayer = Factory::Get().SpawnActor<Player>(ResourceID::Player, RenderLayer::Player);
-    Factory::Get().SpawnActor<Background>(ResourceID::Background, RenderLayer::Background);
+    //ì´ˆê¸° ìŠ¤í°
+    SpawnInitialActors();
 
-    Spawner = Factory::Get().SpawnActor<BombSpawner>(ResourceID::None);
-    Timer = Factory::Get().SpawnActor<TimerUI>(ResourceID::None, RenderLayer::UI);
+    // ìŠ¤í¬ë„ˆì— ì  ì£¼ì…í•´ì„œ ìœ„ì¹˜ ë™ê¸°í™”
+    if (Spawner && MainEnemy) 
+    {
+        // BombSpawnerê°€ ì  ìœ„ì¹˜ì—ì„œ ë§ìƒ· ìˆ˜í–‰
+        Spawner->SetOwnerEnemy(static_cast<Enemy*>(MainEnemy)); 
+    }
+
 }
 
 void GameManager::Destroy()
 {
-    PhysicsComponents.clear(); // ¹°¸® ÄÄÆ÷³ÍÆ® ¸®½ºÆ® ÃÊ±âÈ­
+    PhysicsComponents.clear(); // ë¬¼ë¦¬ ì»´í¬ë„ŒíŠ¸ ë¦¬ìŠ¤íŠ¸ ì´ˆê¸°í™”
     for (auto pair : Actors)
     {
         for (Actor* actor : pair.second)
@@ -44,6 +52,7 @@ void GameManager::Destroy()
 
     Spawner = nullptr;
     MainPlayer = nullptr;
+    MainEnemy = nullptr; 
 }
 
 void GameManager::Tick(float InDeltaTime)
@@ -57,14 +66,14 @@ void GameManager::Tick(float InDeltaTime)
                 actor->OnTick(InDeltaTime);
             }
         }
-        ProcessCollisions();    // Ãæµ¹ Ã³¸®
-        ProcessPendingDestroyActors();  // »èÁ¦ ¿¹Á¤ÀÎ ¾×ÅÍµéÀ» ¸ğµÎ »èÁ¦
+        ProcessCollisions();    // ì¶©ëŒ ì²˜ë¦¬
+        ProcessPendingDestroyActors();  // ì‚­ì œ ì˜ˆì •ì¸ ì•¡í„°ë“¤ì„ ëª¨ë‘ ì‚­ì œ
     }
 }
 
 void GameManager::Render()
 {
-    if (BackBufferGraphics)   // g_BackBufferGraphics ÇÊ¼ö
+    if (BackBufferGraphics)   // g_BackBufferGraphics í•„ìˆ˜
     {
         BackBufferGraphics->Clear(Gdiplus::Color(255, 0, 0, 0));
 
@@ -75,17 +84,24 @@ void GameManager::Render()
                 actor->OnRender(BackBufferGraphics);
             }
         }
+
+        // ìƒíƒœ ë©”ì‹œì§€ ì˜¤ë²„ë ˆì´
+        RenderStateMessage();
     }
 }
 
 void GameManager::HandleKeyState(WPARAM InKey, bool InIsPressed)
 {
-    MainPlayer->HandleKeyState(InKey, InIsPressed);
-
-    if (TestGrid)
+    if ((State == GameState::GameOver || State == GameState::Clear) && InIsPressed && InKey == 'X')
     {
-        TestGrid->DestroyActor();
-        TestGrid = nullptr;
+        ResetGame();
+        return;
+    }
+
+    // ì§„í–‰ ì¤‘ì¼ ë•Œë§Œ í”Œë ˆì´ì–´ë¡œ ì…ë ¥ ì „ë‹¬
+    if (State == GameState::Playing && MainPlayer)
+    {
+        MainPlayer->HandleKeyState(InKey, InIsPressed);
     }
 }
 
@@ -103,7 +119,7 @@ void GameManager::RegistActor(RenderLayer InLayer, Actor* InActor)
     }
 }
 
-void GameManager::UnregisteActor(Actor* InActor)
+void GameManager::UnregisterActor(Actor* InActor)
 {
     std::set<Actor*>& actorSet = Actors[InActor->GetRenderLayer()];
 
@@ -112,46 +128,104 @@ void GameManager::UnregisteActor(Actor* InActor)
         PhysicsComponent* physicsComponent = InActor->GetComponent<PhysicsComponent>();
         if (physicsComponent)
         {
-            // ¹°¸® ÄÄÆ÷³ÍÆ® Á¦°Å
+            // ë¬¼ë¦¬ ì»´í¬ë„ŒíŠ¸ ì œê±°
             auto& physicsObjects = PhysicsComponents[physicsComponent->GetLayer()];
             auto it = std::find(physicsObjects.begin(), physicsObjects.end(), physicsComponent);
             if (it != physicsObjects.end())
             {
-                std::swap(*it, physicsObjects.back());	// ¸¶Áö¸· ¹°¸® ÄÄÆ÷³ÍÆ®¿Í ½º¿Ò
-                physicsObjects.pop_back();				// ¸¶Áö¸· ¹°¸® ÄÄÆ÷³ÍÆ® Á¦°Å
+                std::swap(*it, physicsObjects.back());	// ë§ˆì§€ë§‰ ë¬¼ë¦¬ ì»´í¬ë„ŒíŠ¸ì™€ ìŠ¤ì™‘
+                physicsObjects.pop_back();				// ë§ˆì§€ë§‰ ë¬¼ë¦¬ ì»´í¬ë„ŒíŠ¸ ì œê±°
             }
         }
         actorSet.erase(InActor);
     }
-
-
-    //for (size_t i = 0; i < actorSet.size(); i++)
-    //{
-    //    if (actorSet[i] == InActor)
-    //    {
-    //        if (i < actorSet.size() - 1)//¸¶Áö¸·ÀÌ ¾Æ´Ï¸é
-    //        {
-    //            std::swap(actorSet[i], actorSet.back());
-    //        }
-    //        actorSet.pop_back();
-    //        break;
-    //    }
-    //}
 }
 
 void GameManager::ProcessCollisions()
 {
-    PhysicsComponent* player = *(PhysicsComponents[PhysicsLayer::Player].begin());	// ÇÃ·¹ÀÌ¾î´Â 1¸íÀÓ
+    // í”Œë ˆì´ì–´ ë³¸ì²´
+    PhysicsComponent* playerBody = nullptr;
 
-    // ÇÃ·¹ÀÌ¾î°¡ ¸ğµç ÆøÅº°ú Ãæµ¹ÇÏ´ÂÁö¸¸ È®ÀÎ
-    // È®ÀÎ ÇÒ ¶§´Â Äİ¸®Àü Å¸ÀÔ¿¡ µû¶ó Ã³¸®(¿ø°ú ¿ø, ¿ø°ú »ç°¢Çü, »ç°¢Çü°ú »ç°¢Çü ÃÑ 3°¡Áö ÄÉÀÌ½º)
-    for (auto& bomb : PhysicsComponents[PhysicsLayer::Bomb])
+    if (!PhysicsComponents[PhysicsLayer::Player].empty())
     {
-        if (player->IsCollision(bomb)) // ÇÃ·¹ÀÌ¾î¿Í ÆøÅº °£ÀÇ Ãæµ¹ È®ÀÎ
+        playerBody = *(PhysicsComponents[PhysicsLayer::Player].begin());
+    }
+
+    // ê²€ Playerì—ì„œ ì§ì ‘ êº¼ë‚´ì˜¤ê¸°
+    PhysicsComponent* swordComp = nullptr;
+
+    if (MainPlayer && MainPlayer->GetSword())
+    {
+        swordComp = MainPlayer->GetSword()->GetComponent<PhysicsComponent>();
+    }
+
+    // í­íƒ„
+    if (playerBody)
+    {
+        for (PhysicsComponent* bombComp : PhysicsComponents[PhysicsLayer::Bomb])
         {
-            // Ãæµ¹ ¹ß»ı ½Ã ÇÃ·¹ÀÌ¾î¿Í ÆøÅºÀÇ OnOverlap È£Ãâ
-            player->GetOwner()->OnOverlap(bomb->GetOwner());
-            bomb->GetOwner()->OnOverlap(player->GetOwner());
+            if (!bombComp)
+            {
+                continue;
+            }
+            if (!playerBody->IsCollision(bombComp))
+            {
+                continue;
+            }
+
+            Actor* playerActor = playerBody->GetOwner();
+            Actor* bombActor = bombComp->GetOwner();
+
+            if (!playerActor || !bombActor)
+            {
+                continue;
+            }
+
+            playerActor->OnOverlap(bombActor);
+            bombActor->OnOverlap(playerActor);
+        }
+    }
+
+    // --- ì : í”Œë ˆì´ì–´ ë³¸ì²´ â†” GameOver, ê²€ â†” ë°ë¯¸ì§€ ---
+    for (PhysicsComponent* enemyComp : PhysicsComponents[PhysicsLayer::Enemy])
+    {
+        if (!enemyComp)
+        {
+            continue;
+        }
+
+        Actor* enemyActor = enemyComp->GetOwner();
+
+        if (!enemyActor)
+        {
+            continue;
+        }
+
+        // ë³¸ì²´ê°€ ë‹¿ìœ¼ë©´ ê¸°ì¡´ëŒ€ë¡œ
+        if (playerBody && playerBody->IsCollision(enemyComp))
+        {
+            Actor* playerActor = playerBody->GetOwner();
+
+            if (playerActor)
+            {
+                playerActor->OnOverlap(enemyActor);
+                enemyActor->OnOverlap(playerActor);
+            }
+        }
+
+        // ê²€ì´ ë‹¿ìœ¼ë©´ ë°ë¯¸ì§€ ì ìš© 
+        if (swordComp && swordComp->IsCollision(enemyComp))
+        {
+            Sword* sword = MainPlayer ? MainPlayer->GetSword() : nullptr;
+
+            if (sword && sword->IsSwinging()) // ìŠ¤ìœ™ ì¤‘ì¼ ë•Œë§Œ
+            {
+                if (auto* enemy = dynamic_cast<Enemy*>(enemyActor))
+                {
+                    const int damage = MainPlayer ? MainPlayer->GetAttackPower() : 1;
+                    enemy->TakeDamage(damage);
+                }
+            }
         }
     }
 }
@@ -162,10 +236,120 @@ void GameManager::ProcessPendingDestroyActors()
     {
         if (actor)
         {
-            UnregisteActor(actor);
+            UnregisterActor(actor);
             actor->OnDestroy();
             delete actor;
         }
     }
     PendingDestroyActors.clear();
+}
+
+// ì „ì²´ íŒŒê´´/ìŠ¤í°/ë¦¬ì…‹/ìƒíƒœ ë©”ì‹œì§€
+void GameManager::DestroyAllActors()
+{
+    PhysicsComponents.clear();
+
+    for (auto& pair : Actors)
+    {
+        for (Actor* actor : pair.second)
+        {
+            if (actor)
+            {
+                actor->OnDestroy();
+                delete actor;
+            }
+        }
+        pair.second.clear();
+    }
+    Actors.clear();
+
+    MainPlayer = nullptr;
+    MainEnemy = nullptr;
+    Spawner = nullptr;
+    Timer = nullptr;
+}
+
+void GameManager::SpawnInitialActors()
+{
+    // ë°°ê²½
+    Factory::Get().SpawnActor<Background>(ResourceID::Background, RenderLayer::Background);
+
+    // í”Œë ˆì´ì–´
+    MainPlayer = Factory::Get().SpawnActor<Player>(ResourceID::Player, RenderLayer::Player);
+
+    // ì (pig)
+    MainEnemy = Factory::Get().SpawnActor<Enemy>(ResourceID::Enemy, RenderLayer::Enemy);
+
+    // í”Œë ˆì´ì–´ ê¸°ì¤€ 3ì‹œ ë°©í–¥ ë°°ì¹˜
+    if (MainPlayer && MainEnemy)
+    {
+        const float px = MainPlayer->GetPosition().X;
+        const float py = MainPlayer->GetPosition().Y;
+
+        const float offset = static_cast<float>(ActorDefaultSize * 3); // ì˜¤ë¥¸ìª½ 3ì¹¸
+        float ex = px + offset;
+        float ey = py;
+
+        // í™”ë©´ ê²½ê³„ ë‚´ë¡œ í´ë¨í”„ 
+        const int eSize = MainEnemy->GetSize();
+        const PointF ePivot = MainEnemy->GetPivot();
+        const float left = eSize * ePivot.X;
+        const float right = ScreenWidth - eSize * (1.0f - ePivot.X);
+        const float top = eSize * ePivot.Y;
+        const float bottom = ScreenHeight - eSize * (1.0f - ePivot.Y);
+
+        if (ex < left)   
+            ex = left;
+        if (ex > right)  
+            ex = right;
+        if (ey < top)    
+            ey = top;
+        if (ey > bottom) 
+            ey = bottom;
+
+        MainEnemy->SetPosition(ex, ey);
+    }
+
+    // ìŠ¤í¬ë„ˆ/íƒ€ì´ë¨¸ (ê¸°ì¡´ êµ¬ì¡° ìœ ì§€)
+    Spawner = Factory::Get().SpawnActor<BombSpawner>(ResourceID::None, RenderLayer::Bomb);
+    Timer = Factory::Get().SpawnActor<TimerUI>(ResourceID::None, RenderLayer::UI);
+
+    // ì  ìœ„ì¹˜ì—ì„œ í­íƒ„
+    if (Spawner && MainEnemy)
+    {
+        Spawner->SetOwnerEnemy(static_cast<Enemy*>(MainEnemy));  // (ì£¼ì„) ì  ìœ„ì¹˜ì—ì„œ ë§ìƒ·
+    }
+}
+
+void GameManager::ResetGame()
+{
+    DestroyAllActors();            // ì”¬ ì •ë¦¬
+    SpawnInitialActors();          // ì´ˆê¸° ìŠ¤í°
+    State = GameState::Playing;    // ìƒíƒœ ë³µê·€
+}
+
+void GameManager::RenderStateMessage()
+{
+    if (State == GameState::Playing) 
+        return;
+
+    const wchar_t* Text = nullptr;
+    if (State == GameState::GameOver) 
+        Text = L"GAME OVER â€” Press X to Restart";
+    else if (State == GameState::Clear) 
+        Text = L"CLEAR! â€” Press X to Restart";
+
+    if (!Text || !BackBufferGraphics)
+        return;
+
+    // ì¤‘ì•™ í…ìŠ¤íŠ¸ í‘œì‹œ
+    Gdiplus::FontFamily fontFamily(L"Segoe UI");
+    Gdiplus::Font font(&fontFamily, 24, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+    Gdiplus::SolidBrush brush(Gdiplus::Color(220, 255, 255, 255));
+    Gdiplus::StringFormat format;
+    format.SetAlignment(Gdiplus::StringAlignmentCenter);
+    format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+
+    Gdiplus::RectF rect(0, 0, static_cast<Gdiplus::REAL>(ScreenWidth), static_cast<Gdiplus::REAL>(ScreenHeight));
+    BackBufferGraphics->DrawString(Text, -1, &font, rect, &format, &brush);
 }

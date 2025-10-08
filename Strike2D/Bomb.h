@@ -1,5 +1,6 @@
 #pragma once
 #include "Actor.h"
+#include "PhysicsComponent.h"
 
 class Bomb : public Actor
 {
@@ -8,16 +9,15 @@ public:
 	Bomb(ResourceID resourceId) : Actor(resourceId) {};
 
 	virtual void OnInitialize() override;
-	virtual void OnTick(float deltaTime) override;
+	virtual void OnTick(float InDeltaTime) override;
+	virtual void OnOverlap(Actor* InOther) override;
 
-	virtual void OnOverlap(Actor* other) override;
-
-	// Getters
-	// Setters
-	void SetDropAcceleration(float newAcceleration) { dropAcceleration = newAcceleration; }
+	void SetDirection(float InDirectionX, float InDirectionY) { DirectionX = InDirectionX; DirectionY = InDirectionY; }
+	void SetSpeed(float InSpeed) { Speed = InSpeed; }
 
 private:
-	float dropAcceleration = 200.0f; // 드랍 가속도(초당 픽셀 단위)
-	float dropSpeed = 0.0f; // 현재 드랍 속도
-	float lifetime = 5.0f; // 폭탄의 수명(초 단위)
+	float DirectionX = 0.0f;
+	float DirectionY = 0.0f;
+	float Speed = 250.0f;   // 이동 속도
+	float Lifetime = 5.0f; // 폭탄의 수명(초 단위)
 };

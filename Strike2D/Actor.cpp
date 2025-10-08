@@ -27,6 +27,17 @@ void Actor::OnDestroy()
 
 void Actor::OnTick(float InDeltaTime)
 {
+    // 깜박임 업데이트
+    if (IsBlinking)
+    {
+        BlinkTimer -= InDeltaTime;
+        if (BlinkTimer <= 0.0f)
+        {
+            IsBlinking = false;
+        }
+
+    }
+
     // 컴포넌트 업데이트
     for (auto& component : Components)
     {
@@ -38,6 +49,13 @@ void Actor::OnRender(Gdiplus::Graphics* InGraphics)
 {
     if (!InGraphics) return;
     if (!Image) return;
+
+    // 피격 깜박임 효과
+    if (IsBlinking && (static_cast<int>(BlinkTimer * 16) % 2 == 0))
+    {
+        return;
+
+    }
 
     // 현재 변환 상태 저장
     Gdiplus::Matrix oldTransform;
@@ -86,4 +104,11 @@ void Actor::RemoveComponent(Component* InComponent)
             InComponent = nullptr;
         }
     }
+}
+
+// 피격 시 깜박임 시작
+void Actor::StartBlink()
+{
+    IsBlinking = true;
+    BlinkTimer = BlinkDuration;
 }

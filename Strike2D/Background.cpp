@@ -31,7 +31,7 @@ void Background::OnRender(Gdiplus::Graphics* InGraphics)
 
         for (int y = -1; y < HeightCount; y++)
         {
-            for (int x = 0; x < WidthCount; x++)
+            for (int x = 0; x < WidthCount + 1; x++)
             {
                 int NewX = static_cast<int>(Position.X - Size * Pivot.X + (Size - PixelGap) * x);
                 InGraphics->DrawImage(
