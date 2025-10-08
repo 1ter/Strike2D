@@ -19,5 +19,5 @@ private:
 	float DirectionX = 0.0f;
 	float DirectionY = 0.0f;
 	float Speed = 250.0f;   // 이동 속도
-	float Lifetime = 5.0f; // 폭탄의 수명(초 단위)
+	float Lifetime = 10.0f;  // 폭탄의 수명(초 단위)
 };

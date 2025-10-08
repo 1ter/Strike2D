@@ -28,8 +28,8 @@ public:
 	void RegistActor(RenderLayer InLayer, Actor* InActor);
 	inline void RequestDestroy(Actor* DestroyTarget) { PendingDestroyActors.push_back(DestroyTarget); };
 
-	static constexpr unsigned int ScreenWidth = 1000;
-	static constexpr unsigned int ScreenHeight = 1000;
+	static constexpr unsigned int ScreenWidth = 900;
+	static constexpr unsigned int ScreenHeight = 900;
 	static constexpr unsigned int ActorDefaultSize = 64;
 
 	// Getter

@@ -34,7 +34,7 @@ private:
     // 상태
     bool Guarding = false;
     float GuardTimer = 0.0f;
-    const float GuardDuration = 0.2f;
+    const float GuardDuration = 0.5f;
 
     // 막기 성공 이펙트
     float EffectTimer = 0.0f;
