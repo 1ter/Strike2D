@@ -85,6 +85,28 @@ void GameManager::Render()
             }
         }
 
+        // 11시 글씨
+        Gdiplus::FontFamily fontFamily(L"Segoe UI");
+        Gdiplus::Font font(&fontFamily, 18, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+        Gdiplus::SolidBrush brush(Gdiplus::Color(255, 0, 0, 0)); 
+
+        Gdiplus::StringFormat format;
+        format.SetAlignment(Gdiplus::StringAlignmentNear);      
+        format.SetLineAlignment(Gdiplus::StringAlignmentNear); 
+
+        const float MarginX = 15.0f;  
+        const float MarginY = 15.0f; 
+
+        Gdiplus::RectF rect(
+            MarginX,
+            MarginY,
+            static_cast<Gdiplus::REAL>(ScreenWidth) - MarginX * 2,
+            static_cast<Gdiplus::REAL>(ScreenHeight) - MarginY * 2
+        );
+
+        const wchar_t* Text = L"X : 공격     Z : 가드";
+        BackBufferGraphics->DrawString(Text, -1, &font, rect, &format, &brush);
+    
         // 상태 메시지 오버레이
         RenderStateMessage();
     }
@@ -345,7 +367,7 @@ void GameManager::RenderStateMessage()
     // 중앙 텍스트 표시
     Gdiplus::FontFamily fontFamily(L"Segoe UI");
     Gdiplus::Font font(&fontFamily, 24, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
-    Gdiplus::SolidBrush brush(Gdiplus::Color(220, 255, 255, 255));
+    Gdiplus::SolidBrush brush(Gdiplus::Color(220, 0, 0, 0));
     Gdiplus::StringFormat format;
     format.SetAlignment(Gdiplus::StringAlignmentCenter);
     format.SetLineAlignment(Gdiplus::StringAlignmentCenter);
