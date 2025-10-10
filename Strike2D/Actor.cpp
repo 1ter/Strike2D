@@ -54,7 +54,6 @@ void Actor::OnRender(Gdiplus::Graphics* InGraphics)
     if (IsBlinking && (static_cast<int>(BlinkTimer * 16) % 2 == 0))
     {
         return;
-
     }
 
     // 현재 변환 상태 저장

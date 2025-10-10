@@ -60,7 +60,7 @@ void Sword::OnRender(Gdiplus::Graphics* InGraphics)
         return;
     }
 
-    // 칼끝이 현재 Actor Position이므로, 피벗을 역산
+    // 칼끝이 현재 Actor Position이므로, 칼끝에서 손잡이로 되돌아가기
     const float WorldDegree = (Facing == +1) ? SwordAngle : (180.0f - SwordAngle);
     const float TiltDegree = 15.0f;  // 기울임 각도
     const float Radian = WorldDegree * (3.1415926535f / 180.0f);

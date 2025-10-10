@@ -12,15 +12,15 @@ public:
 
 	bool IsCollision(PhysicsComponent* InOther) const;
 
-	inline float GetRadius() const { return Data1; }	// 원형 충돌의 반지름 반환
-	inline float GetWidth() const { return Data1; }		// 사각형 충돌의 너비 반환
-	inline float GetHeight() const { return Data2; }	// 사각형 충돌의 높이 반환
+	inline float GetRadius() const { return Data1; }  	   // 원형 충돌의 반지름 반환
+	inline float GetWidth() const { return Data1; }		   // 사각형 충돌의 너비 반환
+	inline float GetHeight() const { return Data2; }	   // 사각형 충돌의 높이 반환
 	inline CollisionType GetCollisionType() const { return Collision; } // 충돌 타입 반환
 	inline PhysicsLayer GetLayer() const { return Layer; } // 물리 레이어 반환
 
 	inline void SetRadius(float radius) { Data1 = radius; } // 원형 충돌의 반지름 설정
 	inline void SetWidth(float width) { Data1 = width; }	// 사각형 충돌의 너비 설정
-	inline void SetHeight(float height) { Data1 = height; } // 사각형 충돌의 높이 설정
+	inline void SetHeight(float height) { Data2 = height; } // 사각형 충돌의 높이 설정
 
 private:
 	static bool CheckCircleToCircleCollision(const PhysicsComponent* InFrom, const PhysicsComponent* InTo);

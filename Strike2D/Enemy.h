@@ -34,7 +34,7 @@ private:
 
 private:
 
-    int HP = 50;            // 적 체력
+    int HP = 50;              // 적 체력
     float MoveSpeed = 120.0f; // 이동 속도
     float Scale = 2.05;       // 크기
      

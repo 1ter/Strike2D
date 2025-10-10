@@ -302,34 +302,34 @@ void GameManager::SpawnInitialActors()
     // 적(pig)
     MainEnemy = Factory::Get().SpawnActor<Enemy>(ResourceID::Enemy, RenderLayer::Enemy);
 
-    // 플레이어 기준 3시 방향 배치
+    // 적 플레이어 기준 3시 방향 배치
     if (MainPlayer && MainEnemy)
     {
-        const float px = MainPlayer->GetPosition().X;
-        const float py = MainPlayer->GetPosition().Y;
+        const float PlayerX = MainPlayer->GetPosition().X;
+        const float PlayerY = MainPlayer->GetPosition().Y;
 
-        const float offset = static_cast<float>(ActorDefaultSize * 3); // 오른쪽 3칸
-        float ex = px + offset;
-        float ey = py;
+        const float Offset = static_cast<float>(ActorDefaultSize * 3); // 오른쪽 3칸
+        float EnemyX = PlayerX + Offset;
+        float EnemyY = PlayerY;
 
         // 화면 경계 내로 클램프 
-        const int eSize = MainEnemy->GetSize();
+        const int EnemySize = MainEnemy->GetSize();
         const PointF ePivot = MainEnemy->GetPivot();
-        const float left = eSize * ePivot.X;
-        const float right = ScreenWidth - eSize * (1.0f - ePivot.X);
-        const float top = eSize * ePivot.Y;
-        const float bottom = ScreenHeight - eSize * (1.0f - ePivot.Y);
+        const float Left = EnemySize * ePivot.X;
+        const float Right = ScreenWidth - EnemySize * (1.0f - ePivot.X);
+        const float Top = EnemySize * ePivot.Y;
+        const float Bottom = ScreenHeight - EnemySize * (1.0f - ePivot.Y);
 
-        if (ex < left)   
-            ex = left;
-        if (ex > right)  
-            ex = right;
-        if (ey < top)    
-            ey = top;
-        if (ey > bottom) 
-            ey = bottom;
+        if (EnemyX < Left)   
+            EnemyX = Left;
+        if (EnemyX > Right)  
+            EnemyX = Right;
+        if (EnemyY < Top)    
+            EnemyY = Top;
+        if (EnemyY > Bottom) 
+            EnemyY = Bottom;
 
-        MainEnemy->SetPosition(ex, ey);
+        MainEnemy->SetPosition(EnemyX, EnemyY);
     }
 
     // 스포너/타이머 (기존 구조 유지)

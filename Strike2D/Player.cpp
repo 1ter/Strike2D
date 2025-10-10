@@ -180,7 +180,7 @@ void Player::HandleKeyState(WPARAM InKey, bool InIsPressed)
         return;
     }
 
-    // 가드(Z) 0.2초 일회성, ST 소모
+    // 가드(Z) ST 소모
     if (InKey == 'Z')
     {
         if (InIsPressed && ShieldActor && Stamina >= GuardCost)
@@ -233,7 +233,7 @@ void Player::UpdateMovement(float InDeltaTime)
 
     // 화면 경계 클램프
     const float Left = Size * Pivot.X;
-    const float Right = GameManager::ScreenWidth - Size * (1.0f - Pivot.X);
+    const float Right  = GameManager::ScreenWidth - Size * (1.0f - Pivot.X);
     const float Top = Size * Pivot.Y;
     const float Bottom = GameManager::ScreenHeight - Size * (1.0f - Pivot.Y);
 

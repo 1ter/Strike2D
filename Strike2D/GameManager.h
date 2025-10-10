@@ -77,7 +77,7 @@ private:
 	Player* MainPlayer = nullptr;
 	BombSpawner* Spawner = nullptr;
 	TimerUI* Timer = nullptr;
-	Actor* MainEnemy = nullptr;                 // 적 레퍼런스
+	Actor* MainEnemy = nullptr;                  // 적 
 
 	GameState State = GameState::Playing;
 };

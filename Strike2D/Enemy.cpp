@@ -8,7 +8,7 @@
 static float RandomAngleRad()
 {
     static std::mt19937 RandomGenerator{ std::random_device{}() };
-    static std::uniform_real_distribution<float> Dist(0.0f, 6.28318530718f); // 0, 2π
+    static std::uniform_real_distribution<float> Dist(0.0f, 6.283185f); // 0, 2π
     return Dist(RandomGenerator);
 }
 
@@ -19,8 +19,9 @@ void Enemy::OnInitialize()
     SetSize(static_cast<int>(GameManager::ActorDefaultSize * Scale));
 
     // 물리 충돌 컴포넌트 
-    PhysicsComponent* physicscomponent = new PhysicsComponent(this, CollisionType::Circle, PhysicsLayer::Enemy);
-    physicscomponent->SetRadius(static_cast<float>(Size) * 0.5f);
+    PhysicsComponent* physicscomponent = new PhysicsComponent(this, CollisionType::Rectangle, PhysicsLayer::Enemy);
+    physicscomponent->SetWidth(static_cast<float>(Size));
+    physicscomponent->SetHeight(static_cast<float>(Size));
     AddComponent(physicscomponent);
 
     // 이동 초기 방향 (기본 오른쪽+X)
