@@ -1,4 +1,4 @@
 x : Attack 
 
 
-z : Gaurd
+z : Guard
