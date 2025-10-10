@@ -1,2 +1,2 @@
-x : 공격
-z : 막기
+x : Attack
+z : Gaurd
