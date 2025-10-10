@@ -43,7 +43,7 @@ void BombSpawner::OnTick(float deltaTime)
         const int BombsPerShot = 10;        // 한 번에 몇 발 쏠지
 
         static std::mt19937 Random{ std::random_device{}() };
-        static std::uniform_real_distribution<float> Dist(0.0f, 6.28318530718f);
+        static std::uniform_real_distribution<float> Dist(0.0f, 6.28318530718f); // 2파이 360도
 
         for (int i = 0; i < BombsPerShot; i++)
         {

@@ -50,7 +50,7 @@ void Actor::OnRender(Gdiplus::Graphics* InGraphics)
     if (!InGraphics) return;
     if (!Image) return;
 
-    // 피격 깜박임 효과
+    // 피격 깜박임 효과 (16×0.2=3.2번 깜빡임 → 약 3회 깜빡)
     if (IsBlinking && (static_cast<int>(BlinkTimer * 16) % 2 == 0))
     {
         return;

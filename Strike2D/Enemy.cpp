@@ -4,7 +4,7 @@
 #include "Common.h"
 #include <random>
 
-// 난수 각도 생성
+// 랜덤 각도 (적이 벽에 부딪힐 때 새로운 이동 방향을 만들 때)
 static float RandomAngleRad()
 {
     static std::mt19937 RandomGenerator{ std::random_device{}() };
@@ -12,27 +12,18 @@ static float RandomAngleRad()
     return Dist(RandomGenerator);
 }
 
-static void Normalize(float& x, float& y)
-{
-    const float Length = std::sqrt(x * x + y * y);
-    if (Length > 0.0001f)
-    {
-        x /= Length;
-        y /= Length;
-    }
-}
-
-// 생명
+// 초기화: 크기 설정, 충돌 컴포넌트 추가, 초기 이동 방향, 체력 설정
 void Enemy::OnInitialize()
 {
+    // 크기
     SetSize(static_cast<int>(GameManager::ActorDefaultSize * Scale));
 
-    // 충돌 컴포넌트(원형, Enemy 레이어)
+    // 물리 충돌 컴포넌트 
     PhysicsComponent* physicscomponent = new PhysicsComponent(this, CollisionType::Circle, PhysicsLayer::Enemy);
     physicscomponent->SetRadius(static_cast<float>(Size) * 0.5f);
     AddComponent(physicscomponent);
 
-    // 이동 초기 방향(기본 +X)
+    // 이동 초기 방향 (기본 오른쪽+X)
     DirectionX = 1.0f; 
     DirectionY = 0.0f;
     // 체력 초기화
@@ -60,12 +51,11 @@ void Enemy::OnRender(Gdiplus::Graphics* InGraphics)
 // 플레이어 몸통과 닿으면 플레이어 즉사
 void Enemy::OnOverlap(Actor* InOther)
 {
-    if (!InOther)
-        return;
+    if (!InOther)  return;
     GameManager::Get().SetGameState(GameState::GameOver);
 }
 
-// 외부에서(플레이어 검 피격 등) 호출
+// 피격 처리 (체력 감소, 깜빡임 효과, 사망 시 클리어 처리)
 void Enemy::TakeDamage(int InDamage)
 {
     HP -= InDamage;
@@ -82,21 +72,22 @@ void Enemy::TakeDamage(int InDamage)
     }
 }
 
-// 업데이트
+// 이동 로직 (일정 속도로 직진, 경계에 닿으면 랜덤 방향으로 반사)
 void Enemy::UpdateMovement(float InDeltaTime)
 {
     // 직진 이동
     Position.X += DirectionX * MoveSpeed * InDeltaTime;
     Position.Y += DirectionY * MoveSpeed * InDeltaTime;
 
-    // 경계 체크(피벗 고려: Actor 기본 Pivot=(0.5,0.5))
-    const float Left = Size * Pivot.X;
-    const float Right = GameManager::ScreenWidth - Size * (1.0f - Pivot.X);
-    const float Top = Size * Pivot.Y;
+    // 화면 경계 계산 (피벗 고려: Actor 기본 Pivot=(0.5,0.5))
+    const float Left   = Size * Pivot.X;
+    const float Right  = GameManager::ScreenWidth - Size * (1.0f - Pivot.X);
+    const float Top    = Size * Pivot.Y;
     const float Bottom = GameManager::ScreenHeight - Size * (1.0f - Pivot.Y);
 
     bool HitBoundary = false;
 
+    // 화면 밖으로 나가면 방향 전환 
     if (Position.X < Left) 
     { 
         Position.X = Left;  
@@ -118,17 +109,16 @@ void Enemy::UpdateMovement(float InDeltaTime)
         HitBoundary = true; 
     }
 
+    // 경계에 닿았으면 새 방향으로 전환
     if (HitBoundary)
     {
-        // 랜덤으로 다른 방향
-        float Ang = RandomAngleRad();
-        DirectionX = std::cos(Ang);
-        DirectionY = std::sin(Ang);
-        Normalize(DirectionX, DirectionY);
+        float Angle = RandomAngleRad();
+        DirectionX = std::cos(Angle);
+        DirectionY = std::sin(Angle);
     }
 }
 
-// HP UI
+// HP바
 void Enemy::RenderHPBar(Gdiplus::Graphics* InGraphics)
 {
     // 머리 위 HP 바 (현재 HP/최대 20)

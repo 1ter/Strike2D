@@ -29,7 +29,7 @@ public:
 
 private:
     // 이동/사격 업데이트
-    void UpdateMovement(float InDeltaTime);  // 직진 + 경계 충돌 시 랜덤 방향 전환
+    void UpdateMovement(float InDeltaTime);          // 직진 + 경계 충돌 시 랜덤 방향 전환
     void RenderHPBar(Gdiplus::Graphics* InGraphics); // 머리 위 HP바
 
 private:

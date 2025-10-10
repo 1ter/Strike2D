@@ -44,7 +44,7 @@ public:
 	}
 
 	// 피격 깜박임
-	void StartBlink();              
+	void StartBlink();                
 	inline bool GetBlinking() const { return IsBlinking; }
 
 	inline Gdiplus::Bitmap* GetImage() const { return Image; }
@@ -93,7 +93,7 @@ protected:
 
 	// 피격 깜박임 판정
 	bool IsBlinking = false;           // 현재 깜박이는 중인지
-	float BlinkTimer = 0.0f;           // 남은 시간
+	float BlinkTimer = 0.0f;           // 남은 시간 빈도
 	const float BlinkDuration = 0.2f;  // 한 번 깜박임 지속시간
 
 	// 이미지가 들어있을 비트맵

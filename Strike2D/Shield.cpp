@@ -19,7 +19,7 @@ void Shield::OnInitialize()
 
 void Shield::OnTick(float InDeltaTime)
 {
-    // 가드 유지 타이머
+    // 가드 시간
     if (Guarding)
     {
         GuardTimer -= InDeltaTime;
@@ -59,14 +59,15 @@ void Shield::OnRender(Gdiplus::Graphics* InGraphics)
     Gdiplus::Matrix localTransform;
     InGraphics->GetTransform(&localTransform);
 
-    // 방패 중심 기준 회전
+    // 방패 모양
     InGraphics->TranslateTransform(ShieldCenter.X, ShieldCenter.Y);
     InGraphics->RotateTransform(AngleDegree);
     InGraphics->TranslateTransform(-ShieldCenter.X, -ShieldCenter.Y);
 
     const float Width = GetSize() * BaseScale * ScaleCurrent;
     const float Height = GetSize() * BaseScale * ScaleCurrent;
-    const float DrawX = ShieldCenter.X - Width * 0.5f;
+    // DrawImage가 좌상단 기준이기 때문에 2로 나눠서 중심으로 맞춤
+    const float DrawX = ShieldCenter.X - Width * 0.5f; 
     const float DrawY = ShieldCenter.Y - Height * 0.5f;
 
     // PNG 렌더
@@ -91,15 +92,17 @@ void Shield::OnRender(Gdiplus::Graphics* InGraphics)
     InGraphics->SetTransform(&localTransform);
 }
 
+// 가드 2배 크기로
 void Shield::StartGuard()
 {
     Guarding = true;
     GuardTimer = GuardDuration;
-    ScaleCurrent = 2.0f; // 바로 2배 크기로
+    ScaleCurrent = 2.0f; 
 }
 
+// 반짝 효과 투명도
 void Shield::TriggerBlockEffect()
 {
     EffectTimer = EffectDuration;
-    AlphaCurrent = 192; // 반짝 효과 투명도
+    AlphaCurrent = 192; 
 }

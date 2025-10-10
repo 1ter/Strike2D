@@ -29,26 +29,28 @@ void Sword::OnTick(float InDeltaTime)
         }
         else
         {
-            const float TimeRatio = 1.0f - (SwingTimer / SwingDuration);
+            // 전체 휘두르기 시간 중 얼마나 진행됐는지
+            const float TimeRatio = 1.0f - (SwingTimer / SwingDuration); 
             const float Clamped = std::clamp(TimeRatio, 0.0f, 1.0f);
+            // 휘두루는 모션 각도
             SwordAngle = StartDegree + (EndDegree - StartDegree) * Clamped;
         }
     }
 
-    // 피벗 좌표 좌우 반전 
+    // 좌우 반전 
     const float PivotX = GetPosition().X + ((Facing == +1) ? OffsetBase.X : -OffsetBase.X);
     const float PivotY = GetPosition().Y + OffsetBase.Y;
 
-    // 충돌용 각도
+    // 왼쪽 보고 휘두를 때 모션이 반대로
     const float WorldDegree = (Facing == +1) ? SwordAngle : (180.0f - SwordAngle);
     const float Radian = WorldDegree * (3.1415926535f / 180.0f);
 
     // 칼끝 좌표
-    const float TipX = PivotX + std::cos(Radian) * BladeLength;
-    const float TipY = PivotY + std::sin(Radian) * BladeLength;
+    const float BladeX = PivotX + std::cos(Radian) * BladeLength;
+    const float BladeY = PivotY + std::sin(Radian) * BladeLength;
 
     // 충돌 중심을 칼끝으로 갱신
-    SetPosition(TipX, TipY);
+    SetPosition(BladeX, BladeY);
 }
 
 void Sword::OnRender(Gdiplus::Graphics* InGraphics)

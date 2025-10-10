@@ -33,19 +33,19 @@ private:
     float SwingTimer = 0.0f;
     const float SwingDuration = 0.2f;
 
-    // 각도 (우향 기준)
-    float SwordAngle = 0.0f;              // 현재 각도
+    // 각도 
+    float SwordAngle = 0.0f;             // 현재 각도
     const float StartDegree = 0.0f;      // 스윙 시작 각도 
     const float EndDegree = 90.0f;       // 스윙 종료 각도
 
     // 좌우 상태 (+1: 오른쪽, -1: 왼쪽)
     int Facing = +1;
 
-    // 비주얼
-    PointF OffsetBase = { 0.0f, 0.0f }; // 피벗(손잡이) 오프셋 (우향 기준)
+    // 모양
+    PointF OffsetBase = { 0.0f, 0.0f };   // 피벗(손잡이) 오프셋
     float BaseScale = 1.0f;               // 기본 스케일 (Player 기준 44px / 64px)
 
     // 충돌 판정
-    float BladeLength = 120.0f;            // 칼날 길이
-    float HitRadius = 15.0f;                // 칼끝 원 충돌 반경
+    float BladeLength = 120.0f;           // 칼날 길이
+    float HitRadius = 15.0f;              // 칼끝 원 충돌 반경
 }; 

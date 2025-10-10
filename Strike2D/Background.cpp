@@ -38,7 +38,7 @@ void Background::OnRender(Gdiplus::Graphics* InGraphics)
                     Image,          // 그려질 이미지
                     NewX,           // 그려질 위치
                     NewY,
-                    Size, Size);  // 그려질 사이즈
+                    Size, Size);    // 그려질 사이즈
             }
             NewY += (Size - PixelGap);
             if (NewY > TotalHeight)

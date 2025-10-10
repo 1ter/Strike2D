@@ -44,8 +44,8 @@ public:
 
 private:
     // 내부 업데이트
-    void UpdateMovement(float InDeltaTime);
-    void UpdateFacing();                         // ←/→ 입력으로 FlipX 갱신
+    void UpdateMovement(float InDeltaTime); // 이동 처리
+    void UpdateFacing();                    // ←/→ 입력으로 좌우반전(FlipX) 갱신
     void UpdateStamina(float InDeltaTime);
     void RenderUI(Gdiplus::Graphics* InGraphics);
 

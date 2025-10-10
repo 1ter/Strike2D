@@ -62,6 +62,7 @@ void Player::OnDestroy()
     Actor::OnDestroy();
 }
 
+// 이동, 스태미너, 검/방패 위치 동기화
 void Player::OnTick(float InDeltaTime)
 {
     Actor::OnTick(InDeltaTime);
@@ -69,7 +70,7 @@ void Player::OnTick(float InDeltaTime)
     UpdateFacing();
     UpdateStamina(InDeltaTime);
 
-    // 장비 동기화
+    // 방패,검 위치 갱신
     if (ShieldActor)
     {
         ShieldActor->SetPosition(Position.X, Position.Y);
@@ -88,11 +89,11 @@ void Player::OnRender(Gdiplus::Graphics* InGraphics)
     if (!InGraphics) 
         return;
 
-    // 전역 좌우 반전 적용
+    // 좌우 반전(FlipX)
     Gdiplus::Matrix OuterOld;
     InGraphics->GetTransform(&OuterOld);
 
-    if (FlipX == -1)
+    if (FlipX == -1) // 왼쪽으로 반전
     {
         InGraphics->TranslateTransform(Position.X, Position.Y);
         InGraphics->ScaleTransform(-1.0f, 1.0f);
@@ -102,7 +103,7 @@ void Player::OnRender(Gdiplus::Graphics* InGraphics)
     // 본체(캐릭터) 렌더
     Actor::OnRender(InGraphics);
 
-    // 방패 → 검 순서(바디 위)
+    // 방패, 검 랜더
     if (ShieldActor) 
     {
         ShieldActor->OnRender(InGraphics);
@@ -112,13 +113,14 @@ void Player::OnRender(Gdiplus::Graphics* InGraphics)
         SwordActor->OnRender(InGraphics);
     }
 
-    // UI
+    // HP,ST UI
     RenderUI(InGraphics);
 
     // 변환 복원
     InGraphics->SetTransform(&OuterOld);
 }
 
+// 충돌 처리: 방패로 막으면 무효, 아니면 데미지, 적 충돌 게임오버
 void Player::OnOverlap(Actor* InOther)
 {
     if (!InOther || InOther == this) 
@@ -145,8 +147,8 @@ void Player::OnOverlap(Actor* InOther)
         }
         else
         {
-            TakeDamage(1);
-            InOther->DestroyActor();
+            TakeDamage(1);                     // 피해 1
+            InOther->DestroyActor();           // 충돌 대상 제거
         }
         return;
     }
@@ -178,7 +180,7 @@ void Player::HandleKeyState(WPARAM InKey, bool InIsPressed)
         return;
     }
 
-    // 가드(Z) — 0.2초 일회성, ST 소모
+    // 가드(Z) 0.2초 일회성, ST 소모
     if (InKey == 'Z')
     {
         if (InIsPressed && ShieldActor && Stamina >= GuardCost)
@@ -194,6 +196,7 @@ void Player::HandleKeyState(WPARAM InKey, bool InIsPressed)
     }
 }
 
+// 이동 처리
 void Player::UpdateMovement(float InDeltaTime)
 {
     float DeltaX = 0.0f, DeltaY = 0.0f;
@@ -214,6 +217,8 @@ void Player::UpdateMovement(float InDeltaTime)
     { 
         DeltaY += 1.0f;
     }
+    
+    // 대각선 이동시 속도 보정
     if (DeltaX != 0.0f || DeltaY != 0.0f)
     {
         const float Length = std::sqrt(DeltaX * DeltaX + DeltaY * DeltaY);
@@ -223,7 +228,6 @@ void Player::UpdateMovement(float InDeltaTime)
             DeltaY /= Length; 
         }
     }
-
     Position.X += DeltaX * Speed * InDeltaTime;
     Position.Y += DeltaY * Speed * InDeltaTime;
 
@@ -251,6 +255,7 @@ void Player::UpdateMovement(float InDeltaTime)
     }
 }
 
+// 좌우 방향 전환
 void Player::UpdateFacing()
 {
     if (KeyDownMap[InputDirection::Left]) 
@@ -263,6 +268,7 @@ void Player::UpdateFacing()
     }
 }
 
+// 스태미너 회복
 void Player::UpdateStamina(float InDeltaTime)
 {
     // 방패가 가드 중이 아닐 때만 자연 회복
@@ -278,17 +284,19 @@ void Player::UpdateStamina(float InDeltaTime)
     }
 }
 
+// 피격 처리: HP 감소 및 깜빡임
 void Player::TakeDamage(int InDamage)
 {
     SetHP(GetHP() - InDamage);
     StartBlink();
-
+    // 사망시 게임오버
     if (!IsAlive())
     {
         GameManager::Get().SetGameState(GameState::GameOver);
     }
 }
 
+// HP,ST UI 
 void Player::RenderUI(Gdiplus::Graphics* InGraphics)
 {
     if (!InGraphics)

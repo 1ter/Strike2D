@@ -24,10 +24,10 @@ public:
     // 가드 발동 (Z 키 입력 시)
     void StartGuard();
 
-    // 막기 성공 효과
+    // 막기 성공 이펙트
     void TriggerBlockEffect();
 
-    // 상태 확인
+    // 상태 확인 (가드 중인지)
     inline bool IsGuarding() const { return Guarding; }
 
 private:
@@ -39,12 +39,12 @@ private:
     // 막기 성공 이펙트
     float EffectTimer = 0.0f;
     const float EffectDuration = 0.2f;
-    BYTE AlphaCurrent = 0;
+    float AlphaCurrent = 0;                  // 투명도
 
-    // 비주얼
-    float ScaleCurrent = 1.0f;               // 기본=1.0, 가드=2.0
-    PointF OffsetBase = { -35.0f, 15.0f };
-    float  AngleDegree = -12.0f;
+    // 모양 
+    float ScaleCurrent = 1.0f;               // 기본크기:1.0, Z누를시:2.0
+    PointF OffsetBase = { -35.0f, 15.0f };   // 본체로부터 기준 피벗 위치를 어디로 정할지
+    float  AngleDegree = -12.0f;             // 방패 기울어진 각도
     float  BaseScale = 0.9f;                 // 캐릭터 대비 방패 기본 크기
 
     // 충돌 반경
